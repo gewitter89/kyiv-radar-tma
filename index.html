@@ -32,50 +32,55 @@
     <meta name="twitter:title" content="Київ Радар — мапа оренди квартир">
     <meta name="twitter:description" content="Київська оренда на мапі. Фото, фільтри, чесні позначки перевірки та джерела оголошень.">
     
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        dark: {
-                            950: '#000000', // Apple Pure OLED Black
-                            900: '#1c1c1e', // Apple iOS System Background Dark
-                            850: '#2c2c2e', // Apple Secondary System Background
-                            800: '#3a3a3c', // Apple Tertiary System Background
-                            700: '#48484a'  // Apple Quaternary
-                        },
-                        apple: {
-                            blue: '#0a84ff',
-                            green: '#30d158',
-                            orange: '#ff9f0a',
-                            red: '#ff453a',
-                            gray: '#8e8e93',
-                            grayDark: '#636366'
-                        }
-                    },
-                    borderRadius: {
-                        'ios-card': '20px',
-                        'ios-sheet': '26px',
-                        'ios-btn': '14px'
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS, compiled locally (tailwind.build.css ← tailwind.config.js).
+         The runtime CDN blocked first paint and collapsed the whole layout
+         whenever it was unreachable or filtered on the network. -->
+    <link rel="stylesheet" href="./tailwind.build.css?v=1.50.0">
 
-    <!-- Leaflet Maps CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Maps CSS & JS, bundled locally so a blocked CDN cannot break the map -->
+    <link rel="stylesheet" href="./vendor/leaflet/leaflet.css?v=1.9.4" />
+    <script src="./vendor/leaflet/leaflet.js?v=1.9.4"></script>
 
     <!-- Leaflet MarkerCluster CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <link rel="stylesheet" href="./vendor/leaflet/MarkerCluster.css?v=1.5.3" />
+    <link rel="stylesheet" href="./vendor/leaflet/MarkerCluster.Default.css?v=1.5.3" />
+    <script src="./vendor/leaflet/leaflet.markercluster.js?v=1.5.3"></script>
 
     <!-- Telegram WebApp SDK -->
+    <!-- Telegram bridge. The official SDK stays first; the inline fallback only
+         parses initData that Telegram already signed, so a blocked CDN cannot
+         downgrade a real Mini App session into an anonymous browser one. The
+         server still validates every initData with the bot token. -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        if (!window.Telegram || !window.Telegram.WebApp) {
+            (function () {
+                var raw = "";
+                var hash = String(location.hash || "").replace(/^#/, "");
+                if (hash) {
+                    var hashParams = new URLSearchParams(hash);
+                    raw = hashParams.get("tgWebAppData") || "";
+                }
+                if (!raw) raw = new URLSearchParams(location.search).get("tgWebAppData") || "";
+                if (!raw) return;
+                var user = {};
+                try { user = JSON.parse(new URLSearchParams(raw).get("user") || "{}"); } catch (e) {}
+                var noop = function () {};
+                window.Telegram = { WebApp: {
+                    initData: raw, initDataUnsafe: { user: user },
+                    platform: "unknown", version: "6.0", colorScheme: "dark",
+                    ready: noop, expand: noop, close: noop,
+                    setHeaderColor: noop, setBackgroundColor: noop,
+                    disableVerticalSwipes: noop, requestFullscreen: noop, exitFullscreen: noop,
+                    isExpanded: true, isFullscreen: false,
+                    openInvoice: noop, openTelegramLink: noop,
+                    HapticFeedback: { impactOccurred: noop, notificationOccurred: noop, selectionChanged: noop },
+                    onEvent: noop, offEvent: noop,
+                    BackButton: { show: noop, hide: noop, onClick: noop, offClick: noop }
+                } };
+            })();
+        }
+    </script>
 
     <style>
         :root {
@@ -404,9 +409,9 @@
                 <svg class="w-3 h-3 text-[#30d158]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16c0 2 1.5 4 4 4s4-2 4-4-1.5-4-4-4-4 2-4 4zM16 16c0 2 1.5 4 4 4s4-2 4-4-1.5-4-4-4-4 2-4 4zM10 6c0 1.5-1 3-2.5 3S5 7.5 5 6s1-3 2.5-3S10 4.5 10 6zM19 6c0 1.5-1 3-2.5 3S14 7.5 14 6s1-3 2.5-3S19 4.5 19 6z"/></svg>
                 <span>З тваринами</span>
             </button>
-            <button onclick="setFilter('favs')" id="filterFavs" aria-pressed="false" aria-label="Обрані квартири" class="px-2.5 py-1 rounded-full bg-[#1c1c1e] hover:bg-[#2c2c2e] border border-white/[0.08] font-medium text-[#8e8e93] hover:text-white transition-all flex items-center gap-1">
+            <button onclick="setFilter('favs')" id="filterFavs" class="px-2.5 py-1 rounded-full bg-[#1c1c1e] hover:bg-[#2c2c2e] border border-white/[0.08] font-medium text-[#8e8e93] hover:text-white transition-all flex items-center gap-1">
                 <svg class="w-3 h-3 text-[#ff453a]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                <span>Обрані&nbsp;<span id="favCount" class="kr-favorites-count">0</span></span>
+                <span>Обрані (<span id="favCount">0</span>)</span>
             </button>
         </div>
         </div>
@@ -1229,7 +1234,6 @@
             const toggleBtn = (id, isActive) => {
                 const el = document.getElementById(id);
                 if (!el) return;
-                el.setAttribute('aria-pressed', String(Boolean(isActive)));
                 if (isActive) {
                     el.className = "px-2.5 py-1 rounded-full bg-[#0a84ff] text-white font-semibold shadow-sm transition-all flex items-center gap-1 shrink-0 active:scale-95";
                 } else {
@@ -2874,135 +2878,6 @@
             <span>Список</span>
         </button>
     </div>
-
-    <!-- ==========================================
-         TELEGRAM STARS PAYWALL ACTION SHEET (Apple iOS Style)
-    ========================================== -->
-    <div id="starsPaywallModal" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-md hidden flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200">
-        <div class="bg-[#1c1c1e] border border-white/[0.08] w-full sm:max-w-md rounded-t-[26px] sm:rounded-[26px] flex flex-col overflow-hidden shadow-2xl animate-fade-in pb-5">
-            <!-- iOS Grabber Handle -->
-            <div class="w-9 h-1 rounded-full bg-white/25 mx-auto mt-2.5 mb-2 shrink-0"></div>
-
-            <!-- Header with Badge -->
-            <div class="px-5 pt-1 pb-3 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-full bg-[#ffd60a]/20 flex items-center justify-center text-[#ffd60a]">
-                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                    </div>
-                    <span class="text-[17px] font-bold text-white tracking-tight">Hunter Pass ⭐️</span>
-                </div>
-                <button onclick="closeStarsPaywallModal()" class="w-8 h-8 rounded-full bg-white/10 text-white/80 flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all text-sm font-semibold">✕</button>
-            </div>
-
-            <!-- Content Description -->
-            <div class="px-5 space-y-3">
-                <p class="text-[13px] text-white/90 leading-relaxed">
-                    Безлімітні контакти оголошень у застосунку<br>
-                    Заощадьте <b>від 8 000 до 15 000 ₴</b> на комісії рієлторам прямо зараз!
-                </p>
-
-                <!-- Features Table -->
-                <div class="p-3.5 rounded-2xl bg-[#2c2c2e]/70 border border-white/[0.06] space-y-2 text-xs text-white/80">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-[#30d158] font-bold text-sm">✓</span>
-                        <span><b>Безлімітні контакти власників</b> на 30 днів</span>
-                    </div>
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-[#30d158] font-bold text-sm">✓</span>
-                        <span>Фільтри блекаутів: <b>світло, генератор, GPON</b></span>
-                    </div>
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-[#30d158] font-bold text-sm">✓</span>
-                        <span>Захищений договір оренди зі знижкою 20%</span>
-                    </div>
-                </div>
-
-                <!-- Plan Selection Cards -->
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <!-- Hunter Pass: 100 Stars -->
-                    <button onclick="buyStarsPlan('hunter')" id="btnBuyHunter" class="p-3.5 rounded-2xl bg-gradient-to-b from-[#ffd60a]/20 to-[#ffd60a]/5 border border-[#ffd60a]/40 hover:border-[#ffd60a] active:scale-95 text-left transition-all">
-                        <div class="text-[10px] uppercase font-bold text-[#ffd60a] tracking-wider">Хіт вибору</div>
-                        <div class="text-[15px] font-bold text-white mt-0.5">100 ⭐️ Stars</div>
-                        <div class="text-[11px] text-white/70 mt-1">30 днів доступу (~100 ₴)</div>
-                    </button>
-
-                    <!-- VIP Concierge: 250 Stars -->
-                    <button onclick="buyStarsPlan('vip')" id="btnBuyVip" class="p-3.5 rounded-2xl bg-[#2c2c2e]/70 border border-white/[0.08] hover:border-white/20 active:scale-95 text-left transition-all">
-                        <div class="text-[10px] uppercase font-semibold text-[#8e8e93] tracking-wider">Преміум</div>
-                        <div class="text-[15px] font-bold text-white mt-0.5">250 ⭐️ Stars</div>
-                        <div class="text-[11px] text-white/70 mt-1">VIP + AI перевірка документів</div>
-                    </button>
-                </div>
-
-                <!-- Status / Notice -->
-                <div id="starsPaywallNotice" class="text-[11px] text-center text-[#ff9f0a] pt-1 pb-1 font-medium">
-                    ⏳ Підписка ще готується до запуску. Отримання контактів уже працює без оплати.
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        function openStarsPaywallModal() {
-            window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('warning');
-            const modal = document.getElementById("starsPaywallModal");
-            if (modal) modal.classList.remove("hidden");
-        }
-
-        function closeStarsPaywallModal() {
-            const modal = document.getElementById("starsPaywallModal");
-            if (modal) modal.classList.add("hidden");
-        }
-
-        async function buyStarsPlan(plan) {
-            const initData = window.Telegram?.WebApp?.initData || "";
-            if (!initData) {
-                if (typeof showToast === "function") showToast("⚠️ Відкрийте додаток у Telegram для оплати через Stars!");
-                else alert("Відкрийте додаток у Telegram для оплати через Stars!");
-                return;
-            }
-            const notice = document.getElementById("starsPaywallNotice");
-            if (notice) notice.innerText = "⏳ Формуємо рахунок Telegram Stars...";
-            
-            window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.('medium');
-
-            try {
-                const res = await fetch("https://vmi3445944.contaboserver.net/api/payments/stars/invoice", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ plan: plan, initData: initData })
-                });
-                const data = await res.json();
-                if (res.ok && data.success && data.invoice_link) {
-                    if (notice) notice.innerText = "Оплата в 1 клік через нативний Telegram Stars";
-                    
-                    if (window.Telegram?.WebApp?.openInvoice) {
-                        window.Telegram.WebApp.openInvoice(data.invoice_link, function(status) {
-                            if (status === 'paid') {
-                                window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred?.('success');
-                                if (typeof showToast === "function") showToast("Оплату отримано. Доступ увімкнеться після запуску підписки.");
-                                closeStarsPaywallModal();
-                            } else if (status === 'cancelled') {
-                                if (typeof showToast === "function") showToast("Оплату скасовано.");
-                            } else {
-                                if (typeof showToast === "function") showToast("Статус оплати: " + status);
-                            }
-                        });
-                    } else {
-                        window.open(data.invoice_link, '_blank');
-                    }
-                } else {
-                    const msg = (data && data.detail) || "Не вдалося згенерувати інвойс";
-                    if (typeof showToast === "function") showToast("⚠️ " + msg);
-                    if (notice) notice.innerText = "Помилка створення рахунку. Спробуйте ще раз.";
-                }
-            } catch (err) {
-                console.error("Stars invoice error:", err);
-                if (typeof showToast === "function") showToast("⚠️ Помилка з'єднання з сервером платежів");
-                if (notice) notice.innerText = "Помилка зв'язку. Спробуйте ще раз.";
-            }
-        }
-    </script>
 
 </body>
 </html>

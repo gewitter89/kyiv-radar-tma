@@ -89,8 +89,13 @@ async def test_browser_mode_without_phone():
         await page.goto(BASE_FILE_URL)
         await page.wait_for_timeout(1000)
 
-        # Open deal #1 (already has phone = null)
-        await page.locator(".carousel-card").first.click()
+        # Contact handoff applies only to the isolated first-party fixture.
+        await page.evaluate("""() => {
+            const fixture = getFilteredListings()[0];
+            fixture.source = "Київ Радар";
+            fixture.contactVerified = true;
+        }""")
+        await page.locator("#listViewContainer .kr-open-detail").first.click()
         await page.wait_for_timeout(400)
         assert await page.is_visible("#dealModal")
 
@@ -98,9 +103,12 @@ async def test_browser_mode_without_phone():
         await page.click("#modalCallBtn")
         await page.wait_for_timeout(400)
 
-        toast = await page.inner_text("#toastText")
-        assert "захищено" in toast or "Telegram" in toast, f"Expected privacy/Telegram message, got '{toast}'"
-        assert "+380671112233" not in toast, "Fake fallback phone MUST NOT be used!"
+        dialog = page.get_by_role("dialog", name="Відкрийте квартиру в Telegram")
+        assert await dialog.is_visible()
+        content = await dialog.inner_text()
+        assert "контакт захищено" in content.lower()
+        assert await dialog.locator('a[href="https://t.me/prostov_shrink_bot"]').is_visible()
+        assert "+380671112233" not in content, "Fake fallback phone MUST NOT be used!"
 
         await browser.close()
 
@@ -122,8 +130,13 @@ async def test_telegram_mode_successful_delivery():
         # Navigate using Telegram WebApp hash
         await page.goto(TG_FILE_URL)
         await page.wait_for_timeout(1000)
-
-        await page.locator(".carousel-card").first.click()
+        # Isolated contact fixture, never published to the imported catalog.
+        await page.evaluate("""() => {
+            const fixture = getFilteredListings()[0];
+            fixture.source = "Київ Радар";
+            fixture.contactVerified = true;
+        }""")
+        await page.locator("#listViewContainer .kr-open-detail").first.click()
         await page.wait_for_timeout(500)
 
         await page.click("#modalCallBtn")
@@ -155,17 +168,24 @@ async def test_telegram_mode_error_unmasked():
         # Navigate using Telegram WebApp hash
         await page.goto(TG_FILE_URL)
         await page.wait_for_timeout(1000)
-
-        await page.locator(".carousel-card").first.click()
+        # Isolated contact fixture, never published to the imported catalog.
+        await page.evaluate("""() => {
+            const fixture = getFilteredListings()[0];
+            fixture.source = "Київ Радар";
+            fixture.contactVerified = true;
+        }""")
+        await page.locator("#listViewContainer .kr-open-detail").first.click()
         await page.wait_for_timeout(500)
 
         await page.click("#modalCallBtn")
         await page.wait_for_timeout(500)
 
-        toast = await page.inner_text("#toastText")
-        assert "Не вдалося надіслати контакт" in toast, f"Expected error toast, got '{toast}'"
-        assert "@prostov_shrink_bot" in toast or "Запустіть" in toast
-        assert "скопійовано" not in toast, "Failure MUST NOT be masked by claiming phone was copied!"
+        dialog = page.get_by_role("dialog", name="Спробуйте ще раз через Telegram")
+        assert await dialog.is_visible()
+        content = await dialog.inner_text()
+        assert "не вдалося отримати контакт" in content.lower()
+        assert "@prostov_shrink_bot" in content or "Запустіть" in content
+        assert "скопійовано" not in content, "Failure MUST NOT be masked by a false success!"
 
         await browser.close()
 

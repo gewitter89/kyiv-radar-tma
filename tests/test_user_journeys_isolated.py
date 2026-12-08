@@ -78,6 +78,9 @@ def isolated_app():
                 "title": "1-кімнатна на Хрещатику",
                 "address": "вул. Хрещатик, 15",
                 "price": 20000,
+                "source": "Київ Радар (Пряма заявка)",
+                "submission_id": 1,
+                "moderationStatus": "approved",
                 "phone": "+380501112233",
                 "isOwnerVerified": False,
                 "contactVerified": False,
@@ -89,6 +92,9 @@ def isolated_app():
                 "title": "2-кімнатна на Подолі",
                 "address": "вул. Спаська, 10",
                 "price": 25000,
+                "source": "Київ Радар (Пряма заявка)",
+                "submission_id": 2,
+                "moderationStatus": "approved",
                 "phone": "+380674445566",
                 "isOwnerVerified": True,
                 "contactVerified": True,
@@ -114,7 +120,17 @@ def isolated_app():
         kyiv_radar_api.APP_ENV = "test"
 
         kyiv_radar_api.init_db()
-
+        # Baseline sample listings must have corresponding live published
+        # submissions in the isolated DB for the canonical status gate.
+        with sqlite3.connect(test_db_path) as conn:
+            conn.executemany(
+                "INSERT INTO landlord_submissions "
+                "(id,address,price,rooms,phone,status) VALUES (?,?,?,?,?,?)",
+                [
+                    (1, "вул. Хрещатик, 15", "20000", 1, "+380501112233", "published"),
+                    (2, "вул. Спаська, 10", "25000", 2, "+380674445566", "published"),
+                ],
+            )
         client = TestClient(kyiv_radar_api.app)
 
         yield {
@@ -148,6 +164,7 @@ def test_landlord_submit_isolated(isolated_app):
             "gpon": True,
             "generator": False,
             "rightsConfirmed": True,
+            "consentVersion": kyiv_radar_api.LANDLORD_CONSENT_VERSION,
             "initData": generate_valid_init_data(TEST_BOT_TOKEN, user_id=TEST_USER_ID)
         }
         resp = client.post("/api/landlords/submit", json=payload)

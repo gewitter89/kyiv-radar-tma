@@ -30,3 +30,7 @@ private-inventory/
 partner-feeds/
 private-agreements/
 .venv/
+
+# Local tooling and build scratch (Tailwind is prebuilt into tailwind.build.css)
+node_modules/
+.twbuild/
