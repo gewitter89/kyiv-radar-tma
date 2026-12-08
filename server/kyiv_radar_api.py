@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Kyiv Radar Production HTTPS API
-Version: 1.5.0 (Authenticated moderation media)
+Version: 1.6.0 (Authenticated moderation media)
 Production backend service for Kyiv Radar Telegram Mini App and Web Platform.
 
 Endpoints:
@@ -34,15 +34,28 @@ import hashlib
 import json
 import time
 import logging
+import threading
 import urllib.parse
 from typing import Optional, List, Dict, Any
 
 import sqlite3
 import aiohttp
 from PIL import Image, ImageOps, UnidentifiedImageError
-from fastapi import FastAPI, Request, HTTPException, Depends, Header, UploadFile, File, Form
+from fastapi import FastAPI, Request, HTTPException, Depends, Header, UploadFile, File, Form, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+try:
+    from .listing_trust import load_private_register, public_listing_view
+    from .partner_visibility import enforce_partner_visibility, is_partner_item
+    from .partner_publication import read_private_export
+    from .owner_visibility import enforce_owner_submission_visibility
+except ImportError:
+    from listing_trust import load_private_register, public_listing_view
+    from partner_visibility import enforce_partner_visibility, is_partner_item
+    from partner_publication import read_private_export
+    from owner_visibility import enforce_owner_submission_visibility
 from pydantic import BaseModel, Field
 
 # Configure structured logging
@@ -75,9 +88,17 @@ def _load_env_file(filepath: str = "/opt/agent-bot/.env"):
 
 _load_env_file()
 
-APP_ENV = os.getenv("APP_ENV", "production")
+VALID_ENVS = {"production", "staging", "test"}
+raw_app_env = os.getenv("APP_ENV", "production")
+APP_ENV = raw_app_env if raw_app_env in VALID_ENVS else "production"
 DB_PATH = os.getenv("KYIV_RADAR_DB_PATH", "/opt/resell-radar-ukraine/data/rent_deals.db")
 DEALS_JSON_PATH = os.getenv("KYIV_RADAR_DEALS_PATH", "/opt/kyiv-radar-tma/data/deals.json")
+# Private staging source rights: never a public file or client-controlled path.
+PARTNER_RIGHTS_DB_PATH = os.getenv("KYIV_RADAR_PRIVATE_PARTNER_DB", "")
+PARTNER_EXPORT_PATH = os.getenv("KYIV_RADAR_PRIVATE_PARTNER_EXPORT", "")
+PARTNER_PUBLICATION_AUTH_PATH = os.getenv("KYIV_RADAR_PRIVATE_PUBLICATION_AUTH", "")
+# An operator-maintained file outside public GitHub Pages; never publish proof.
+REVIEW_REGISTER_PATH = os.getenv("KYIV_RADAR_PRIVATE_REVIEW_PATH", "")
 PRIVATE_CONTACTS_PATH = os.getenv(
     "KYIV_RADAR_PRIVATE_CONTACTS_PATH",
     os.path.abspath(os.path.join(os.path.dirname(__file__), "data", "private_contacts.json"))
@@ -102,6 +123,12 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_BATCH_BYTES = 32 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 20_000_000
 PHOTO_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+LANDLORD_CONSENT_VERSION = "owner-rights-2026-11-v1"
+LANDLORD_CONSENT_STATEMENT = (
+    "Я підтверджую право розміщувати оголошення, передавати контакт і "
+    "завантажувати обрані фото для модерації та можливої публікації."
+)
+LANDLORD_CONSENT_HASH = hashlib.sha256(LANDLORD_CONSENT_STATEMENT.encode("utf-8")).hexdigest()
 
 # MANDATORY SECURITY CHECK: BOT_TOKEN or TELEGRAM_BOT_TOKEN MUST BE SUPPLIED IN ENVIRONMENT
 BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")
@@ -111,7 +138,7 @@ if not BOT_TOKEN and APP_ENV != "test":
 app = FastAPI(
     title="Kyiv Radar API",
     description="Listings and moderation API",
-    version="1.5.0"
+    version="1.8.0"
 )
 
 # Photos stay private on disk; /api/media/{id} serves only approved files.
@@ -127,13 +154,112 @@ if APP_ENV == "development":
         "http://localhost:8000"
     ])
 
+# Limit the incoming HTTP body BEFORE FastAPI/Starlette parse multipart forms.
+# The endpoint's per-file and batch checks remain a separate line of defense.
+# The extra 1 MiB accommodates multipart fields/headers around 32 MiB of images.
+MAX_UPLOAD_REQUEST_BYTES = MAX_IMAGE_BATCH_BYTES + 1024 * 1024
+
+
+class UploadBodyLimitExceeded(Exception):
+    """Request stream exceeds the pre-multipart upload cap."""
+
+
+class UploadBodyLimitMiddleware:
+    """A small pure-ASGI gate for photo uploads, including chunked requests.
+
+    Starlette's multipart parser can swallow errors raised by receive() and
+    turn them into a 400. In that case rewrite the response to the correct
+    413; no route handler or file write is allowed to proceed.
+    """
+
+    UPLOAD_PATH = "/api/landlords/upload_photos"
+    ERROR_BODY = b'{"detail":"Upload request body exceeds the 33 MiB limit"}'
+
+    def __init__(self, app, max_body_bytes: int = MAX_UPLOAD_REQUEST_BYTES):
+        self.app = app
+        self.max_body_bytes = max_body_bytes
+
+    async def __call__(self, scope, receive, send):
+        if (scope["type"] != "http"
+                or scope.get("method") != "POST"
+                or scope.get("path") != self.UPLOAD_PATH):
+            return await self.app(scope, receive, send)
+
+        response_headers = [
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(self.ERROR_BODY)).encode("ascii")),
+        ]
+
+        async def reject():
+            await send({
+                "type": "http.response.start",
+                "status": 413,
+                "headers": response_headers,
+            })
+            await send({
+                "type": "http.response.body",
+                "body": self.ERROR_BODY,
+            })
+
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        content_length = headers.get(b"content-length", b"")
+        if content_length.isdigit() and int(content_length) > self.max_body_bytes:
+            return await reject()
+
+        consumed = 0
+        over_limit = False
+        response_started = False
+
+        async def receive_capped():
+            nonlocal consumed, over_limit
+            message = await receive()
+            if message["type"] == "http.request":
+                consumed += len(message.get("body", b""))
+                if consumed > self.max_body_bytes:
+                    over_limit = True
+                    raise UploadBodyLimitExceeded()
+            return message
+
+        async def send_capped(message):
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+                if over_limit:
+                    message = {
+                        "type": "http.response.start",
+                        "status": 413,
+                        "headers": response_headers,
+                    }
+            elif message["type"] == "http.response.body" and over_limit:
+                # The multipart parser may have caught UploadBodyLimitExceeded.
+                message = {
+                    "type": "http.response.body",
+                    "body": self.ERROR_BODY,
+                    "more_body": False,
+                }
+            await send(message)
+
+        try:
+            await self.app(scope, receive_capped, send_capped)
+        except UploadBodyLimitExceeded:
+            if response_started:
+                # Never attempt a second response after headers were sent.
+                raise
+            await reject()
+
+
+app.add_middleware(UploadBodyLimitMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
     allow_headers=["*"],
 )
+# The catalog is a large JSON document dominated by repeated key names.
+# gzip cuts it by roughly an order of magnitude on mobile connections.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # Shared SQLite Rate Limiter (transactional even under concurrent workers).
 def check_rate_limit(key: str, max_requests: int, window_seconds: int) -> bool:
@@ -277,6 +403,16 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    # Only a declaration/acknowledgement receipt, NOT proof of property ownership
+    # or photograph copyright. Deliberately no raw phone, name, files or address.
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS landlord_consent_receipts (
+            submission_id INTEGER PRIMARY KEY,
+            consent_version TEXT NOT NULL,
+            statement_sha256 TEXT NOT NULL,
+            accepted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
     cur.execute("CREATE INDEX IF NOT EXISTS idx_landlord_uploads_submission ON landlord_uploads(submission_id)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_rate_limits_key_time ON rate_limits(key, timestamp)")
 
@@ -356,16 +492,102 @@ def sanitize_and_save_photo(photo_bytes: bytes, dest_filename: str) -> str:
         # Return only a private path; the upload API returns an opaque photo ID.
         return dest_path
 
+# Parsing the whole catalog on every request was the hottest cost in the API.
+# Cache only the raw static read (keyed by mtime+size); the per-request
+# eligibility, revocation and partner-rights gates below still run every time.
+_catalog_cache_lock = threading.Lock()
+_catalog_cache: Dict[str, Any] = {"path": None, "signature": None, "rows": []}
+
+
+def _catalog_signature(path: str):
+    try:
+        stat = os.stat(path)
+        return (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return None
+
+
+def _cached_catalog_rows() -> List[Dict[str, Any]]:
+    # Key the cache by the configured path as well as the file signature: a
+    # deployment, restore or test that repoints DEALS_JSON_PATH must never be
+    # served rows from the previous file.
+    path = DEALS_JSON_PATH
+    signature = _catalog_signature(path)
+    if signature is None:
+        return []
+    with _catalog_cache_lock:
+        if _catalog_cache["path"] == path and _catalog_cache["signature"] == signature:
+            return _catalog_cache["rows"]
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception as e:
+        logger.error("Unable to load source catalog: %s", type(e).__name__)
+        API_METRICS["db_errors"] += 1
+        with _catalog_cache_lock:
+            return _catalog_cache["rows"]  # last known-good read
+    # Static/legacy catalogs are NOT a publication channel for partner content,
+    # even when a matching private rights DB and review entry exist. Only
+    # read_private_export() may introduce a partner listing after authorization.
+    rows = ([row for row in data if isinstance(row, dict) and not is_partner_item(row)]
+            if isinstance(data, list) else [])
+    with _catalog_cache_lock:
+        _catalog_cache["path"] = path
+        _catalog_cache["signature"] = signature
+        _catalog_cache["rows"] = rows
+    return rows
+
+
 # Helper: Load trusted catalog
 def load_trusted_deals() -> List[Dict[str, Any]]:
-    if os.path.exists(DEALS_JSON_PATH):
-        try:
-            with open(DEALS_JSON_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Error loading deals.json: {e}")
-            API_METRICS["db_errors"] += 1
-    return []
+    # Legacy catalog preserved for backward compatibility; it is not an
+    # independent proof of existence, ownership or rights to republish.
+    base: List[Dict[str, Any]] = [dict(row) for row in _cached_catalog_rows()]
+
+    # Private partner publication is fully opt-in and disabled by default.
+    # Receipt expiry/changes and independent source-level checks fail closed.
+    if not (PARTNER_EXPORT_PATH and PARTNER_PUBLICATION_AUTH_PATH):
+        return base
+    staged = read_private_export(PARTNER_EXPORT_PATH, PARTNER_PUBLICATION_AUTH_PATH)
+    used = {row.get("id") for row in base if isinstance(row, dict)}
+    for row in staged:
+        if row.get("id") not in used:
+            used.add(row["id"])
+            base.append(row)
+    return base
+
+def _is_public_catalog_eligible(row: Dict[str, Any]) -> bool:
+    """Prevent historical third-party imports and test fixtures reaching public APIs.
+
+    A current API result is not proof of republication rights. Only an
+    individually moderated first-party submission or a separately rights-gated
+    partner row can proceed. The partner gate below still validates licensing
+    and independent availability at read time.
+    """
+    if not isinstance(row, dict) or row.get("fixtureOnly") is True:
+        return False
+    source = str(row.get("source") or "").strip().casefold()
+    if source == "київ радар (пряма заявка)":
+        sub_id = row.get("submission_id")
+        return (type(sub_id) is int and sub_id > 0
+                and row.get("moderationStatus") == "approved")
+    if source.startswith("partner:"):
+        return bool(source.removeprefix("partner:").strip())
+    return False
+
+
+def load_effective_deals() -> List[Dict[str, Any]]:
+    """One source-eligibility decision for health, deals and contact actions."""
+    reviewed = public_listing_view(
+        load_trusted_deals(),
+        load_private_register(REVIEW_REGISTER_PATH),
+    )
+    # A stale approved JSON card is not proof its original landlord submission
+    # is still published. Read the private SQLite status on every request,
+    # before partner rights checks and any public/contact serialization.
+    active_owner = enforce_owner_submission_visibility(reviewed, DB_PATH)
+    authorized = enforce_partner_visibility(active_owner, PARTNER_RIGHTS_DB_PATH)
+    return [row for row in authorized if _is_public_catalog_eligible(row)]
 
 # Helper: Look up private landlord contact from secure vault
 def get_private_contact(deal_id: int) -> Optional[dict]:
@@ -435,6 +657,7 @@ class LandlordSubmitRequest(BaseModel):
     phone: str = Field(min_length=9, max_length=64)
     photos: List[str] = Field(default_factory=list, max_length=10)
     rightsConfirmed: bool = False
+    consentVersion: str = Field(default="", max_length=64)
     gpon: bool = False
     generator: bool = False
     initData: Optional[str] = Field(default=None, max_length=8192)
@@ -449,39 +672,114 @@ class SendContactRequest(BaseModel):
 
 @app.api_route("/api/health", methods=["GET", "HEAD"])
 async def health():
-    deals = load_trusted_deals()
+    deals = load_effective_deals()
     return {
         "status": "healthy",
         "service": "kyiv-radar-api",
-        "version": "1.5.0",
+        "version": "1.8.0",
         "deals_count": len(deals),
         "timestamp": int(time.time())
     }
 
 @app.api_route("/api/deals", methods=["GET", "HEAD"])
-async def get_live_deals():
+async def get_live_deals(request: Request, response: Response):
     """
     Live catalog endpoint.
     Serves synchronized listings from the verified catalog.
     Raw landlord phone numbers are strictly stripped for privacy protection.
     """
-    deals = load_trusted_deals()
+    # Revocation must not be defeated by HTTP/proxy/browser response caching.
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    deals = load_effective_deals()
     sanitized = []
-    public_fields = frozenset(["id","title","district","address","metro","walkMin","price","realtorCommissionSaved","area","floor","totalFloors","lat","lng","generator","gpon","gas","lowFloor","pets","url","images","desc","rooms","source","status","verifiedAt","isOwnerVerified","cleanAddress","verificationStatus","statusLabel","contactVerified","actualityConfirmed","commissionVerified","commissionNote","phoneMasked"])
+    public_fields = frozenset(["id","title","district","address","metro","walkMin","price","realtorCommissionSaved","area","floor","totalFloors","lat","lng","generator","gpon","gas","lowFloor","pets","url","images","desc","rooms","source","status","verifiedAt","isOwnerVerified","cleanAddress","verificationStatus","statusLabel","reviewedByRadar","contactVerified","actualityConfirmed","commissionVerified","commissionNote","phoneMasked"])
     for d in deals:
         if not isinstance(d, dict):
             continue
         # Explicit public response shape prevents accidental future leaks.
         c = {field: d[field] for field in public_fields if field in d}
         c["phone"] = None
+        # Remove obsolete autogenerated advertising claims from older catalogs too.
+        # A historic imported description is not evidence of ownership, commission,
+        # utilities, furnishings or internet availability.
+        if isinstance(c.get("desc"), str):
+            c["desc"] = c["desc"].replace(
+                "Здається реальна квартира від власника без посередників. ", ""
+            ).replace(
+                " Повний комплект меблів та техніки, інтернет працює стабільно.", ""
+            ).strip()
         # Owners have not opted in to publishing their names through this API.
         sanitized.append(c)
+    # A validator lets an unchanged catalog answer 304 with no body instead of
+    # resending the full JSON, while any revocation changes the payload (and the
+    # ETag). Cache-Control stays no-store: browsers must always revalidate.
+    etag = 'W/"' + hashlib.sha256(
+        json.dumps(sanitized, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()[:32] + '"'
+    response.headers["ETag"] = etag
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag,
+                                                  "Cache-Control": "no-store, max-age=0"})
     return {
         "success": True,
         "count": len(sanitized),
         "deals": sanitized,
         "timestamp": int(time.time())
     }
+
+@app.api_route("/api/auctions", methods=["GET", "HEAD", "OPTIONS"])
+async def staged_auctions(request: Request):
+    # Production release gate: strictly gated by KYIV_RADAR_AUCTIONS_RELEASE.
+    # Staging/test allows KYIV_RADAR_AUCTIONS_PREVIEW or KYIV_RADAR_AUCTIONS_RELEASE.
+    # Default deny: 404 if gate is not explicitly enabled.
+    valid_envs = ("production", "staging", "test")
+    if APP_ENV not in valid_envs:
+        raise HTTPException(status_code=404, detail="Not found", headers={"Cache-Control": "no-store"})
+    is_prod = (APP_ENV == "production")
+    release_enabled = (os.getenv("KYIV_RADAR_AUCTIONS_RELEASE") == "1")
+    preview_enabled = (os.getenv("KYIV_RADAR_AUCTIONS_PREVIEW") == "1")
+
+    if is_prod:
+        if not release_enabled:
+            raise HTTPException(status_code=404, detail="Not found", headers={"Cache-Control": "no-store"})
+    else:
+        if not (preview_enabled or release_enabled):
+            raise HTTPException(status_code=404, detail="Not found", headers={"Cache-Control": "no-store"})
+
+    if request.method == "OPTIONS":
+        return Response(status_code=204, headers={
+            "Allow": "GET, HEAD, OPTIONS",
+            "Cache-Control": "no-store"
+        })
+
+    from datetime import datetime, timezone
+    from fastapi.responses import JSONResponse
+    try:
+        try:
+            from .auction_snapshot import load
+        except ImportError:
+            from auction_snapshot import load
+        from pathlib import Path
+        snapshot = os.getenv("KYIV_RADAR_AUCTION_SNAPSHOT")
+        if not snapshot or not Path(snapshot).is_absolute():
+            raise ValueError("Missing snapshot")
+        marker = Path(snapshot).parent / ".kill_switch"
+        # lstat semantics: even a broken marker symlink disables publication.
+        if os.path.lexists(marker):
+            raise ValueError("Auction release disabled")
+        rows = load(snapshot, os.getenv("KYIV_RADAR_AUCTION_KEY"),
+                    now=datetime.now(timezone.utc))
+        if os.path.lexists(marker):
+            raise ValueError("Auction release disabled")
+    except Exception:
+        # Do not leak filesystem paths, signatures or private state.
+        return JSONResponse({"available": False, "auctions": []}, status_code=503,
+                            headers={"Cache-Control": "no-store"})
+    if request.method == "HEAD":
+        return Response(status_code=200, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"available": True, "auctions": rows, "coverage_complete": False},
+                        headers={"Cache-Control": "no-store"})
+
 
 @app.post("/api/reports")
 async def submit_report(req: ReportRequest, request: Request):
@@ -493,7 +791,7 @@ async def submit_report(req: ReportRequest, request: Request):
         raise HTTPException(status_code=400, detail="Вкажіть причину скарги")
 
     user_data = validate_telegram_init_data(req.initData) if req.initData else None
-    user_label = f"@{user_data.get('username', 'anon')} (TG ID: {user_data.get('id')})" if user_data else f"Веб (IP: {client_ip})"
+    user_label = f"Telegram ID: {user_data.get('id')}" if user_data else "Веб"
 
     comp_id = 0
     try:
@@ -507,7 +805,7 @@ async def submit_report(req: ReportRequest, request: Request):
         conn.commit()
         conn.close()
     except Exception as e:
-        logger.error(f"DB Error saving complaint: {e}")
+        logger.error("Unable to save a report (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail="Помилка збереження скарги на сервері")
 
     safe_reason = html.escape(req.reason.strip())
@@ -580,26 +878,65 @@ def cleanup_abandoned_uploads(max_age_hours: int = 48) -> None:
 
 @app.get("/api/media/{photo_id}")
 async def get_approved_photo(photo_id: str):
-    """Serve a photo only after the corresponding listing has been approved."""
+    """Only serve photos that still belong to an explicitly published owner ad.
+
+    A once-approved upload must become inaccessible as soon as its submission
+    or public listing is withdrawn. Approved bytes may remain in private backup
+    storage, but a public photo URL is not a permanent publication permission.
+    """
     if not PHOTO_ID_PATTERN.fullmatch(photo_id):
         raise HTTPException(status_code=404, detail="Фото не знайдено")
-    conn = sqlite3.connect(DB_PATH, timeout=5.0)
+
+    # Both states are necessary: file approval is NOT a permanent license to
+    # publish, and a catalog URL alone cannot make an unowned upload public.
     try:
-        row = conn.execute(
-            "SELECT status FROM landlord_uploads WHERE photo_id = ?",
-            (photo_id,)
-        ).fetchone()
-    finally:
-        conn.close()
-    if not row or row[0] != "approved":
+        with sqlite3.connect(DB_PATH, timeout=5.0) as conn:
+            row = conn.execute(
+                "SELECT u.submission_id, s.status, s.photos "
+                "FROM landlord_uploads AS u "
+                "JOIN landlord_submissions AS s ON s.id = u.submission_id "
+                "WHERE u.photo_id = ? AND u.status = 'approved'",
+                (photo_id,),
+            ).fetchone()
+    except sqlite3.Error:
+        # A temporarily unavailable database must never disclose a private image.
+        raise HTTPException(status_code=404, detail="Фото не знайдено") from None
+
+    if not row or type(row[0]) is not int or row[0] <= 0 or row[1] != "published":
+        raise HTTPException(status_code=404, detail="Фото не знайдено")
+    try:
+        submitted_photos = json.loads(row[2])
+    except (TypeError, ValueError, json.JSONDecodeError):
+        submitted_photos = None
+    if not isinstance(submitted_photos, list) or photo_id not in submitted_photos:
+        raise HTTPException(status_code=404, detail="Фото не знайдено")
+
+    # The same live rights/reviewer/status gate used by /api/deals must also
+    # govern photo bytes. Do not allow old bookmarked URLs to bypass takedowns.
+    expected_url = f"{PUBLIC_API_BASE}/api/media/{photo_id}"
+    try:
+        current_catalog = load_effective_deals()
+    except (OSError, ValueError, sqlite3.Error, TypeError):
+        raise HTTPException(status_code=404, detail="Фото не знайдено") from None
+    eligible = any(
+        isinstance(deal, dict)
+        and deal.get("source") == "Київ Радар (Пряма заявка)"
+        and type(deal.get("submission_id")) is int
+        and deal["submission_id"] == row[0]
+        and isinstance(deal.get("images"), list)
+        and expected_url in deal["images"]
+        for deal in current_catalog
+    )
+    if not eligible:
         raise HTTPException(status_code=404, detail="Фото не знайдено")
     path = os.path.join(UPLOADS_BASE_DIR, photo_id + ".webp")
     if not os.path.isfile(path):
         raise HTTPException(status_code=404, detail="Фото не знайдено")
-    return FileResponse(path, media_type="image/webp",
-                        headers={"Cache-Control": "public, max-age=86400",
-                                 "X-Content-Type-Options": "nosniff"})
-
+    return FileResponse(
+        path, media_type="image/webp",
+        headers={"Cache-Control": "private, no-store, max-age=0",
+                 "X-Content-Type-Options": "nosniff"},
+    )
 
 async def send_landlord_photo_previews(photo_ids: List[str], submission_id: int) -> bool:
     """Deliver pending photos privately to the moderator; never publish a preview URL."""
@@ -655,13 +992,22 @@ async def send_landlord_photo_previews(photo_ids: List[str], submission_id: int)
 async def upload_landlord_photos(
     request: Request,
     photos: List[UploadFile] = File(...),
-    initData: str = Form(...)
+    initData: str = Form(...),
+    rightsConfirmed: bool = Form(False),
+    consentVersion: str = Form("")
 ):
     """Stage private, owner-bound images for moderation. Returns opaque IDs, not URLs."""
     user = validate_telegram_init_data(initData)
     if not user or not isinstance(user.get("id"), int):
         raise HTTPException(status_code=401, detail="Відкрийте форму в Telegram для завантаження фото")
     user_id = user["id"]
+    # Require the owner's declaration BEFORE persisting bytes. Verification of
+    # legal rights remains a separate human moderation step.
+    if not rightsConfirmed or consentVersion != LANDLORD_CONSENT_VERSION:
+        raise HTTPException(
+            status_code=400,
+            detail="Підтвердьте права на фотографії та оновіть форму перед завантаженням"
+        )
     request_bytes = request.headers.get("content-length")
     if request_bytes and request_bytes.isdigit() and int(request_bytes) > MAX_IMAGE_BATCH_BYTES + 1024 * 1024:
         raise HTTPException(status_code=413, detail="Перевищено максимальний обсяг завантаження")
@@ -741,6 +1087,8 @@ async def submit_landlord_deal(req: LandlordSubmitRequest, request: Request):
             status_code=400,
             detail="Підтвердьте право розміщувати оголошення, фотографії та контакт"
         )
+    if req.consentVersion != LANDLORD_CONSENT_VERSION:
+        raise HTTPException(status_code=400, detail="Оновіть форму та повторно підтвердьте права")
 
     user_data = validate_telegram_init_data(req.initData) if req.initData else None
     if not user_data or not isinstance(user_data.get("id"), int):
@@ -779,6 +1127,13 @@ async def submit_landlord_deal(req: LandlordSubmitRequest, request: Request):
         """, (req.address.strip(), req.price.strip(), req.rooms, req.phone.strip(), photos_json,
               user_id, 1 if req.gpon else 0, 1 if req.generator else 0, f"Подав: {user_label}"))
         sub_id = cur.lastrowid
+        # Same SQLite transaction: a failed receipt must not leave a submission.
+        # The receipt records a dated self-declaration, not a completed verification.
+        cur.execute(
+            "INSERT INTO landlord_consent_receipts "
+            "(submission_id, consent_version, statement_sha256) VALUES (?, ?, ?)",
+            (sub_id, LANDLORD_CONSENT_VERSION, LANDLORD_CONSENT_HASH)
+        )
         if photo_ids:
             cur.execute(
                 f"UPDATE landlord_uploads SET submission_id = ? WHERE photo_id IN ({markers}) "
@@ -815,7 +1170,8 @@ async def submit_landlord_deal(req: LandlordSubmitRequest, request: Request):
         f"{photos_desc}",
         f"⚡ <b>Генератор:</b> {'Так' if req.generator else 'Ні'} | 🌐 <b>GPON:</b> {'Так' if req.gpon else 'Ні'}",
         "",
-        f"👤 <b>Джерело:</b> {safe_user}"
+        f"👤 <b>Джерело:</b> {safe_user}",
+        "📝 Права заявлені автором заявки; документи й права на фото ще не перевірені."
     ]
     admin_kb = {
         "inline_keyboard": [
@@ -867,7 +1223,7 @@ async def send_contact(req: SendContactRequest):
         )
 
     # Server-side lookup of deal by dealId
-    deals = load_trusted_deals()
+    deals = load_effective_deals()
     deal = next((d for d in deals if d.get("id") == req.dealId), None)
     if not deal:
         raise HTTPException(status_code=404, detail=f"Оголошення #{req.dealId} не знайдено у базі даних.")

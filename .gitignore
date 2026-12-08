@@ -9,6 +9,9 @@ __pycache__/
 *.png
 *.jpg
 *.jpeg
+# ...but the social preview image is part of the published site.
+!og-preview.png
+!kyiv-radar-mark.svg
 *.docx
 
 # Environment and secrets
@@ -18,3 +21,19 @@ __pycache__/
 server/data/
 uploads/
 scripts_verify_privacy.py
+
+# Never commit private agency feeds, review grants, real estate staging, or provider quotas
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+private-inventory/
+partner-feeds/
+private-agreements/
+.venv/
+
+# Local tooling and build scratch (Tailwind is prebuilt into tailwind.build.css)
+node_modules/
+.twbuild/
