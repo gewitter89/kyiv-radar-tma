@@ -34,6 +34,7 @@ import hashlib
 import json
 import time
 import logging
+import threading
 import urllib.parse
 from typing import Optional, List, Dict, Any
 
@@ -42,7 +43,8 @@ import aiohttp
 from PIL import Image, ImageOps, UnidentifiedImageError
 from fastapi import FastAPI, Request, HTTPException, Depends, Header, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 # Configure structured logging
@@ -134,6 +136,9 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+# The catalog is a large JSON document dominated by repeated key names.
+# gzip cuts it by roughly an order of magnitude on mobile connections.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # Shared SQLite Rate Limiter (transactional even under concurrent workers).
 def check_rate_limit(key: str, max_requests: int, window_seconds: int) -> bool:
@@ -356,16 +361,43 @@ def sanitize_and_save_photo(photo_bytes: bytes, dest_filename: str) -> str:
         # Return only a private path; the upload API returns an opaque photo ID.
         return dest_path
 
-# Helper: Load trusted catalog
+# Cached catalog: /api/deals is the hottest route and the file only changes
+# when the moderator publishes. Re-parse on mtime/size change instead of on
+# every request; the lock keeps the swap atomic for concurrent workers.
+_deals_cache_lock = threading.Lock()
+_deals_cache: Dict[str, Any] = {"signature": None, "deals": []}
+
+
+def _catalog_signature(path: str):
+    try:
+        stat = os.stat(path)
+        return (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return None
+
+
 def load_trusted_deals() -> List[Dict[str, Any]]:
-    if os.path.exists(DEALS_JSON_PATH):
-        try:
-            with open(DEALS_JSON_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Error loading deals.json: {e}")
-            API_METRICS["db_errors"] += 1
-    return []
+    signature = _catalog_signature(DEALS_JSON_PATH)
+    if signature is None:
+        return []
+    with _deals_cache_lock:
+        if _deals_cache["signature"] == signature:
+            return _deals_cache["deals"]
+    try:
+        with open(DEALS_JSON_PATH, "r", encoding="utf-8") as f:
+            deals = json.load(f)
+        if not isinstance(deals, list):
+            raise ValueError("catalog root must be a list")
+    except Exception as e:
+        logger.error(f"Error loading deals.json: {e}")
+        API_METRICS["db_errors"] += 1
+        # Keep serving the last known-good catalog rather than blanking the app.
+        with _deals_cache_lock:
+            return _deals_cache["deals"]
+    with _deals_cache_lock:
+        _deals_cache["signature"] = signature
+        _deals_cache["deals"] = deals
+    return deals
 
 # Helper: Look up private landlord contact from secure vault
 def get_private_contact(deal_id: int) -> Optional[dict]:
@@ -458,12 +490,22 @@ async def health():
         "timestamp": int(time.time())
     }
 
+def _catalog_etag(deals: List[Dict[str, Any]]) -> str:
+    """Stable, weak ETag for the public projection, not for the disk file."""
+    signature = _catalog_signature(DEALS_JSON_PATH) or (0, 0)
+    digest = hashlib.sha256(json.dumps(deals, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    return f'W/"{signature[0]}-{signature[1]}-{digest[:24]}"'
+
+
 @app.api_route("/api/deals", methods=["GET", "HEAD"])
-async def get_live_deals():
+async def get_live_deals(request: Request):
     """
     Live catalog endpoint.
     Serves synchronized listings from the verified catalog.
     Raw landlord phone numbers are strictly stripped for privacy protection.
+
+    Conditional GET keeps phones' data volume low: an unchanged catalog answers
+    304 without touching the body, while a published listing invalidates the ETag.
     """
     deals = load_trusted_deals()
     sanitized = []
@@ -476,12 +518,23 @@ async def get_live_deals():
         c["phone"] = None
         # Owners have not opted in to publishing their names through this API.
         sanitized.append(c)
-    return {
-        "success": True,
-        "count": len(sanitized),
-        "deals": sanitized,
-        "timestamp": int(time.time())
+    etag = _catalog_etag(sanitized)
+    cache_headers = {
+        "ETag": etag,
+        "Cache-Control": "no-cache",
+        "Vary": "Accept-Encoding",
     }
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=cache_headers)
+    return JSONResponse(
+        content={
+            "success": True,
+            "count": len(sanitized),
+            "deals": sanitized,
+            "timestamp": int(time.time())
+        },
+        headers=cache_headers,
+    )
 
 @app.post("/api/reports")
 async def submit_report(req: ReportRequest, request: Request):

@@ -1,0 +1,1253 @@
+/* Kyiv Radar 1.11 — one hierarchy, fewer competing chrome elements.
+   Native Telegram header is solid navy; decorative radar only exists below it.
+   iOS system typography, 8px rhythm, restrained accents. */
+html.kr-unified-111.kr-compact.kr-simple {
+  --kr-ui-ink:#f3f7fc;
+  --kr-ui-secondary:#a5b8d0;
+  --kr-ui-border:rgba(175,205,239,.13);
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead {
+  padding:5px 10px 4px !important;
+  gap:2px !important;
+  background:linear-gradient(180deg,#0e2037 0%,#12243b 100%) !important;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero {
+  height:38px !important;
+  min-height:38px !important;
+  gap:8px !important;
+  padding:3px 1px !important;
+  overflow:visible;
+  position:relative;
+  background:transparent !important;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero::after {
+  content:"";
+  position:absolute;
+  inset:-4px 5% 0 44%;
+  z-index:0;
+  pointer-events:none;
+  opacity:.46;
+  background:repeating-radial-gradient(
+    circle at 55% 50%, transparent 0 15px,
+    rgba(118,173,235,.095) 15.5px 16px,
+    transparent 16.5px 29px
+  );
+  mask-image:linear-gradient(90deg,transparent,black 35%,black 65%,transparent);
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero .kr-hero-copy {
+  position:relative;z-index:4;
+  min-width:0;
+  flex:1 1 auto;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero h1 {
+  font-size:15px !important;
+  font-weight:690 !important;
+  line-height:1.24 !important;
+  letter-spacing:-.025em !important;
+  color:var(--kr-ui-ink);
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero .kr-hero-actions {
+  display:none !important;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero .kr-kyiv-skyline {
+  z-index:1;opacity:.18 !important;right:15%;
+}
+html.kr-unified-111.kr-compact.kr-simple #floatingViewToggle {
+  position:relative !important;
+  z-index:5 !important;
+  order:initial !important;
+  margin:0 !important;
+  display:flex;
+  align-items:center;
+  flex:0 0 auto !important;
+  padding:2px !important;
+  background:rgba(20,39,66,.64) !important;
+  border:1px solid rgba(158,188,223,.16) !important;
+  border-radius:11px !important;
+  box-shadow:none !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #floatingViewToggle button {
+  border-radius:9px !important;
+  min-width:48px !important;
+  min-height:32px !important;
+  padding:6px 8px !important;
+  gap:0 !important;
+  font-size:11px !important;
+  font-weight:590;
+  line-height:1;
+  box-shadow:none !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #floatingViewToggle svg {display:none!important;}
+html.kr-unified-111.kr-compact.kr-simple #floatingViewToggle button.bg-white {
+  background:#e2edff !important;
+  color:#14243d !important;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead .kr-compact-search-row {
+  min-height:44px;
+  height:44px;
+  gap:7px;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead .kr-compact-search-row .kr-brand-mark {
+  background:rgba(58,120,203,.10) !important;
+  border-color:rgba(114,164,233,.23) !important;
+  border-radius:10px;
+}
+html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #searchInput {
+  background:rgba(218,231,249,.07) !important;
+  border-color:rgba(160,194,229,.17) !important;
+  border-radius:13px !important;
+  font-size:16px !important;
+  font-weight:400;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterBarWrapper {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  flex:none;
+  min-height:41px !important;
+  padding:3px 9px !important;
+  gap:6px !important;
+  overflow:visible !important;
+  border:0 !important;
+  background:#0b192b !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterContainer {
+  display:flex !important;
+  align-items:center !important;
+  flex:1 1 auto !important;
+  width:auto !important;
+  min-width:0 !important;
+  min-height:36px;
+  gap:5px !important;
+  padding:0 !important;
+  margin:0 !important;
+  flex-wrap:nowrap !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterContainer > button {
+  flex:0 0 auto;
+  min-height:36px !important;
+  padding:7px 9px !important;
+  border-radius:10px !important;
+  font-size:11px !important;
+  letter-spacing:0;
+  font-weight:590;
+  border:1px solid rgba(154,188,231,.15) !important;
+  box-shadow:none !important;
+  white-space:nowrap;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterContainer > button.bg-white {
+  background:#e2edff !important;
+  color:#10233c !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterContainer #krMoreFilters {
+  order:0 !important;
+  background:rgba(74,126,194,.14) !important;
+  color:#d3e5fa !important;
+  border-color:rgba(113,162,222,.23) !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterContainer[data-more="true"] {
+  flex-wrap:wrap !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #filterContainer[data-more="true"] > button {
+  margin:0 0 2px;
+}
+html.kr-unified-111.kr-compact.kr-simple #krRadarSlot {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  min-width:0;
+}
+html.kr-unified-111.kr-compact.kr-simple #krRadarSlot #smartRadarOpen {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:5px;
+  min-height:36px !important;
+  height:36px !important;
+  padding:7px 8px !important;
+  border-radius:10px !important;
+  background:rgba(74,126,194,.12) !important;
+  color:#dae9fc !important;
+  border:1px solid rgba(133,172,221,.19) !important;
+  box-shadow:none !important;
+  font-size:11px !important;
+  font-weight:590;
+  line-height:1;
+  white-space:nowrap;
+}
+html.kr-unified-111.kr-compact.kr-simple #krRadarSlot #smartRadarOpen svg {
+  flex:none;width:15px;height:15px;
+  color:#91bfff;
+}
+html.kr-unified-111.kr-compact.kr-simple #krResultsBar {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  flex-wrap:nowrap !important;
+  min-height:28px !important;
+  padding:2px 10px 4px !important;
+  gap:6px !important;
+  background:#0b192b !important;
+  border-top:1px solid rgba(177,202,235,.055);
+  border-bottom:1px solid var(--kr-ui-border) !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #krResultsBar .kr-results-meta {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  gap:7px;
+  flex:1 1 auto;
+  min-width:0;
+  line-height:1.3;
+  white-space:nowrap;
+  overflow:hidden;
+}
+html.kr-unified-111.kr-compact.kr-simple #krResultsCount {
+  font-size:11px !important;
+  font-weight:670 !important;
+  line-height:1.3;
+  flex:none;
+}
+html.kr-unified-111.kr-compact.kr-simple #krDataStatus {
+  font-size:10px !important;
+  color:#8fa4be !important;
+  line-height:1.3;
+  min-width:0;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+html.kr-unified-111.kr-compact.kr-simple #krDataStatus::before {
+  content:"· " !important;
+  color:#60748e;
+}
+html.kr-unified-111.kr-compact.kr-simple #krSimpleInfo {
+  flex:0 0 29px !important;
+  width:29px !important;
+  min-width:29px !important;
+  min-height:30px !important;
+  height:30px !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  color:#aec6e7;
+}
+html.kr-unified-111.kr-compact.kr-simple #krSimpleInfo::before {font-size:15px !important;}
+html.kr-unified-111.kr-compact.kr-simple #krResultsBar:has(#krReset:not([hidden])),
+html.kr-unified-111.kr-compact.kr-simple #krResultsBar:has(#krRetry:not([hidden])) {
+  flex-wrap:wrap !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #krResultsBar #krReset,
+html.kr-unified-111.kr-compact.kr-simple #krResultsBar #krRetry {
+  min-height:32px !important;
+}
+html.kr-unified-111.kr-compact.kr-simple #listViewContainer:not(.hidden) {
+  padding-top:7px !important;
+}
+@media(max-width:360px) {
+  html.kr-unified-111.kr-compact.kr-simple #krRadarSlot .kr-radar-label {
+    display:none;
+  }
+  html.kr-unified-111.kr-compact.kr-simple #krRadarSlot #smartRadarOpen {
+    width:37px !important;min-width:37px !important;
+    padding:6px !important;
+  }
+  html.kr-unified-111.kr-compact.kr-simple #filterContainer > button {
+    padding-inline:7px !important;
+  }
+  html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero h1 {
+    font-size:14px !important;
+  }
+}
+@media(min-width:700px) {
+  html.kr-unified-111.kr-compact.kr-simple header.kr-compact-masthead #krHero {
+    flex:1 1 38% !important;
+    height:40px !important;
+    min-height:40px !important;
+  }
+  html.kr-unified-111.kr-compact.kr-simple #filterBarWrapper {
+    padding:5px 16px !important;
+    justify-content:flex-start !important;
+    gap:14px !important;
+  }
+  html.kr-unified-111.kr-compact.kr-simple #filterContainer {
+    flex:0 1 auto !important;
+  }
+  html.kr-unified-111.kr-compact.kr-simple #krResultsBar {
+    padding-inline:17px !important;
+  }
+}
+/* 1.11: genuinely scrollable submission sheet in iOS and Android Telegram WebViews. */
+#landlordModal:not(.hidden) {
+  overflow:hidden !important;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  padding-top:max(6px, env(safe-area-inset-top)) !important;
+  padding-bottom:0 !important;
+}
+#landlordModal > div {
+  display:flex !important;
+  flex-direction:column !important;
+  min-height:0 !important;
+  max-height:calc(var(--kr-landlord-vh, 100dvh) - env(safe-area-inset-top) - 10px) !important;
+  overflow:hidden !important;
+}
+#landlordModal > div > div:nth-child(2) {
+  flex:0 0 auto;
+  min-height:44px;
+  border-bottom:1px solid rgba(164,188,220,.09);
+}
+#landlordModal > div > #krLandlordScroll {
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y !important;
+  padding-bottom:max(24px, env(safe-area-inset-bottom));
+  scrollbar-width:thin;
+  scrollbar-color:rgba(164,190,226,.3) transparent;
+}
+#landlordModal #krLandlordScroll input:not([type="checkbox"]),
+#landlordModal #krLandlordScroll select {
+  min-height:43px;
+  font-size:16px;
+}
+#landlordModal #krLandlordScroll #llSubmitBtn {
+  min-height:46px;
+  margin-bottom:5px;
+}
+@media(min-width:700px) {
+  #landlordModal > div {max-height:min(calc(var(--kr-landlord-vh,100dvh) - 32px),780px) !important;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #landlordModal > div {animation:none !important;}
+}
+
+/* KYIV SIGNAL — one shared design token table for both themes.
+   Earlier styles handle layout; this section is the palette source of truth.
+   No wavy ribbon, new gradient garnish, external fonts, or extra CSS layer. */
+html.kr-unified-111.kr-compact.kr-simple[data-kr-theme] {
+  --kr-bg:#10151D;
+  --kr-header:#161E29;
+  --kr-panel:#1C2530;
+  --kr-raised:#253140;
+  --kr-quiet:#18212D;
+  --kr-ink:#F4F6F9;
+  --kr-muted:#ADBDCC;
+  --kr-hint:#92A7BC;
+  --kr-border:rgba(170,194,222,.16);
+  --kr-blue:#63A8EC;
+  --kr-gold:#E4C26B;
+  --kr-selected:#E4EEF9;
+  --kr-selected-ink:#18283A;
+  --kr-input:#24303F;
+  --kr-modal-backdrop:rgba(2,7,15,.72);
+  --kr-focus:#88BCF0;
+  --kr-ui-ink:var(--kr-ink);
+  --kr-ui-secondary:var(--kr-muted);
+  --kr-ui-border:var(--kr-border);
+  --kr-soft-border:var(--kr-border);
+}
+html.kr-unified-111.kr-compact.kr-simple[data-kr-theme="light"] {
+  --kr-bg:#F5F7F9;
+  --kr-header:#EDF2F7;
+  --kr-panel:#FFFFFF;
+  --kr-raised:#E8EFF5;
+  --kr-quiet:#EAF0F5;
+  --kr-ink:#19283A;
+  --kr-muted:#526579;
+  --kr-hint:#597186;
+  --kr-border:rgba(54,85,117,.17);
+  --kr-blue:#246FAF;
+  --kr-gold:#B28B40;
+  --kr-selected:#1D3B59;
+  --kr-selected-ink:#FFFFFF;
+  --kr-input:#FFFFFF;
+  --kr-modal-backdrop:rgba(19,35,53,.33);
+  --kr-focus:#246FAF;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] body {
+  background:var(--kr-bg) !important;
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-compact.kr-simple[data-kr-theme] header.kr-compact-masthead {
+  background:var(--kr-header) !important;
+  color:var(--kr-ink) !important;
+  border:0 !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead::before {
+  /* Native Telegram has a solid-color header. Fade visual texture in only
+     below the boundary, so the first CSS pixel matches it precisely. */
+  background:radial-gradient(ellipse at 79% 45%,rgba(99,168,236,.055),transparent 58%) !important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0px,transparent 10px,#000 30px);
+  mask-image:linear-gradient(to bottom,transparent 0px,transparent 10px,#000 30px);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #krHero::before {
+  background:none !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #krHero::after {
+  opacity:1 !important;
+  background:repeating-radial-gradient(circle at 58% 50%,
+    transparent 0 15px,rgba(99,168,236,.065) 15px 16px,transparent 16px 29px) !important;
+  mask-image:linear-gradient(90deg,transparent,black 27%,black 60%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,black 27%,black 60%,transparent);
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] header.kr-compact-masthead #krHero::after {
+  background:repeating-radial-gradient(circle at 58% 50%,
+    transparent 0 15px,rgba(40,93,143,.060) 15px 16px,transparent 16px 29px) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #krHero h1 {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #krHero .kr-kyiv-skyline {
+  opacity:.10 !important;
+  filter:none !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] header.kr-compact-masthead #krHero .kr-kyiv-skyline {
+  opacity:.075 !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] .kr-brand-mark {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  width:33px !important;height:33px !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] .kr-brand-mark img {
+  display:block;
+  width:32px;height:32px;
+  object-fit:contain;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRadarSlot #smartRadarOpen .kr-radar-mini-mark {
+  display:block;width:18px;height:18px;object-fit:contain;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #searchInput {
+  background:var(--kr-input) !important;
+  border:1px solid var(--kr-border) !important;
+  color:var(--kr-ink) !important;
+  box-shadow:none !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #searchInput::placeholder {
+  color:var(--kr-hint) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead #searchInput:focus-visible {
+  outline:2px solid var(--kr-focus) !important;outline-offset:1px;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead .kr-compact-search-row > button[onclick="openLandlordModal()"] {
+  background:var(--kr-raised) !important;color:var(--kr-blue) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] header.kr-compact-masthead .kr-compact-search-row > button[onclick="openLandlordModal()"] svg {
+  color:var(--kr-blue) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #filterBarWrapper,
+html.kr-unified-111.kr-simple[data-kr-theme] #krResultsBar {
+  background:var(--kr-header) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #filterContainer > button {
+  color:var(--kr-muted) !important;
+  background:var(--kr-panel) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #filterContainer > button.bg-white,
+html.kr-unified-111.kr-simple[data-kr-theme] #filterContainer > button.bg-\[\#0a84ff\] {
+  background:var(--kr-selected) !important;
+  color:var(--kr-selected-ink) !important;
+  border-color:var(--kr-selected) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #filterContainer > #krMoreFilters,
+html.kr-unified-111.kr-simple[data-kr-theme] #krRadarSlot #smartRadarOpen {
+  background:var(--kr-raised) !important;
+  color:var(--kr-ink) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #floatingViewToggle {
+  background:var(--kr-raised) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #floatingViewToggle button {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #floatingViewToggle button.bg-white {
+  background:var(--kr-selected) !important;
+  color:var(--kr-selected-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krResultsCount {color:var(--kr-ink) !important;}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDataStatus {color:var(--kr-muted) !important;}
+html.kr-unified-111.kr-simple[data-kr-theme] #krSimpleInfo {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krReset,
+html.kr-unified-111.kr-simple[data-kr-theme] #krRetry {
+  background:var(--kr-raised) !important;
+  color:var(--kr-ink) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer:not(.hidden) {
+  background:var(--kr-bg) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer > div[onclick] {
+  background:var(--kr-panel) !important;
+  color:var(--kr-ink) !important;
+  border:1px solid var(--kr-border) !important;
+  box-shadow:0 5px 20px rgba(0,0,0,.085) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer > div[onclick] > .p-3 {
+  background:var(--kr-panel) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer h4 {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-card-location,
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-card-specs {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-card-actions {
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-open-detail,
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-compare-button {
+  background:var(--kr-raised) !important;
+  color:var(--kr-blue) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-nav {
+  background:rgba(16,21,29,.64) !important;
+  border-color:rgba(245,247,252,.2) !important;
+  color:#fff !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-count {
+  background:rgba(16,21,29,.74) !important;color:#fff !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] :is(#dealModal,#landlordModal,#cityModal,#sortModal,#reportModal) {
+  background:var(--kr-modal-backdrop) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] :is(#dealModal,#landlordModal,#cityModal,#sortModal,#reportModal) > div,
+html.kr-unified-111.kr-simple[data-kr-theme] #smartRadarPanel > div {
+  background:var(--kr-panel) !important;
+  color:var(--kr-ink) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] :is(#dealModal,#landlordModal,#cityModal,#sortModal,#reportModal,#smartRadarPanel) :is(h1,h2,h3,h4,label,.text-white,[class*="text-white/80"]) {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] :is(#landlordModal,#cityModal,#reportModal,#sortModal,#dealModal,#smartRadarPanel) :is(input:not([type="checkbox"]),textarea,select) {
+  background:var(--kr-raised) !important;
+  color:var(--kr-ink) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] :is(#landlordModal,#cityModal,#reportModal,#sortModal,#dealModal,#smartRadarPanel) :is(input,textarea)::placeholder {
+  color:var(--kr-hint) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] :is(#landlordModal,#cityModal,#reportModal,#sortModal,#dealModal,#smartRadarPanel) :is(.bg-\[\#2c2c2e\],.bg-\[\#2c2c2e\]\/70) {
+  background:var(--kr-raised) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #landlordModal #llSubmitBtn {
+  background:var(--kr-blue) !important;
+  color:#fff !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krSimpleHelp {
+  background:var(--kr-panel) !important;
+  color:var(--kr-ink) !important;
+  border:1px solid var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krSimpleHelp p {color:var(--kr-muted) !important;}
+html.kr-unified-111.kr-simple[data-kr-theme] #krSimpleHelp p strong {color:var(--kr-ink) !important;}
+.kr-theme-controls {
+  margin:10px 0 15px;
+  padding:13px 0 12px;
+  border-block:1px solid var(--kr-border,rgba(150,175,200,.2));
+}
+.kr-theme-heading {
+  display:block;
+  margin:0 0 10px;
+  font-size:13px;
+  font-weight:700;
+  color:var(--kr-ink,#F4F6F9);
+}
+.kr-theme-options {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+}
+.kr-theme-option {
+  min-height:44px;
+  border:1px solid var(--kr-border,rgba(150,175,200,.2));
+  border-radius:11px;
+  background:var(--kr-raised,#253140);
+  color:var(--kr-ink,#F4F6F9);
+  font-size:13px;
+  font-weight:600;
+}
+.kr-theme-option[aria-pressed="true"] {
+  background:var(--kr-selected,#E4EEF9);
+  color:var(--kr-selected-ink,#18283A);
+  border-color:var(--kr-selected,#E4EEF9);
+}
+.kr-theme-hint {
+  display:block;margin-top:8px;
+  font-size:11px;color:var(--kr-muted,#ADBDCC);
+}
+.kr-theme-option:focus-visible {
+  outline:2px solid var(--kr-focus,#88BCF0);outline-offset:2px;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krSimpleHelp > button:last-child {
+  background:var(--kr-selected) !important;
+  color:var(--kr-selected-ink) !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  html.kr-unified-111.kr-simple[data-kr-theme] *,
+  html.kr-unified-111.kr-simple[data-kr-theme] *::before,
+  html.kr-unified-111.kr-simple[data-kr-theme] *::after {
+    scroll-behavior:auto !important;
+  }
+}
+
+
+/* Listing photos must never degrade to an unlabelled black rectangle. */
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer > div[onclick] > .relative.h-48 {
+  background:linear-gradient(145deg,var(--kr-raised),var(--kr-panel)) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-image {
+  position:relative;
+  z-index:1;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-fallback {
+  position:absolute;
+  inset:0;
+  z-index:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:15px;
+  background:radial-gradient(ellipse at 50% 45%,var(--kr-raised),var(--kr-panel) 86%);
+  color:var(--kr-muted);
+  font-size:12px;
+  font-weight:560;
+  text-align:center;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-fallback::before {
+  content:"⌂";
+  display:block;
+  font-size:30px;
+  line-height:1;
+  color:var(--kr-hint);
+  opacity:.7;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-missing .kr-gallery-image {
+  visibility:hidden;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #listViewContainer .kr-gallery-loading .kr-gallery-fallback {
+  opacity:.77;
+}
+
+
+/* v1.13 — functional product hierarchy; reuse shared theme tokens.
+   One quiet radar-pin watermark replaces the unrelated ring/stripe decoration. */
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] header.kr-compact-masthead::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  right:9%;
+  top:-18px;
+  width:142px;
+  height:142px;
+  pointer-events:none;
+  background:url("./kyiv-radar-mark.svg") center/contain no-repeat;
+  opacity:.14;
+  filter:grayscale(35%);
+  transform:rotate(-10deg);
+  /* The pin belongs to the HTML region; it may not extend into the native bar. */
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.2) 21px,#000 46px);
+  mask-image:linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.2) 21px,#000 46px);
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme="light"] header.kr-compact-masthead::after {
+  opacity:.085;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] header.kr-compact-masthead #krHero::after {
+  content:none !important;
+  background:none !important;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] header.kr-compact-masthead #krHero .kr-kyiv-skyline {
+  opacity:.075 !important;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #filterBarWrapper {
+  min-height:52px !important;
+  padding:3px 9px !important;
+  gap:5px !important;
+  background:var(--kr-header) !important;
+}
+html.kr-focused-filter-ui.kr-unified-111.kr-compact.kr-simple[data-kr-theme] #filterContainer.kr-legacy-filters {
+  display:none !important;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar {
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar .kr-filter-trigger {
+  flex:0 1 auto;
+  min-width:0;
+  min-height:44px;
+  padding:0 11px;
+  border:1px solid var(--kr-border);
+  border-radius:12px;
+  background:var(--kr-panel);
+  color:var(--kr-ink);
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  box-shadow:none;
+  cursor:pointer;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar .kr-filter-trigger::after {
+  content:"⌄";
+  font-size:12px;
+  margin-left:5px;
+  color:var(--kr-hint);
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar .kr-filter-trigger.kr-chip-on {
+  border-color:var(--kr-blue);
+  color:var(--kr-blue);
+  background:var(--kr-raised);
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krRadarSlot {
+  flex:0 0 auto;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krRadarSlot #smartRadarOpen {
+  min-height:44px !important;
+  height:44px !important;
+  border-radius:12px !important;
+  background:var(--kr-panel) !important;
+  color:var(--kr-ink) !important;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krRadarSlot #smartRadarOpen img {
+  width:20px;height:20px;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krResultsBar {
+  min-height:29px !important;
+}
+@media(max-width:699px){
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krRadarSlot #smartRadarOpen {
+    width:44px !important;
+    min-width:44px !important;
+    padding:0 !important;
+  }
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krRadarSlot .kr-radar-label {
+    position:absolute !important;
+    width:1px;height:1px;
+    padding:0;margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+  }
+}
+@media(max-width:360px){
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #filterBarWrapper {gap:4px !important;padding-inline:6px !important;}
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar {gap:4px;}
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar .kr-filter-trigger {
+    padding-inline:8px;font-size:11.5px;
+  }
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar .kr-filter-trigger::after {
+    margin-left:3px;
+  }
+}
+/* Accessible, independently scrollable filter bottom sheet. */
+.kr-filters-sheet[hidden]{display:none !important;}
+.kr-filters-sheet:not([hidden]){
+  position:fixed;
+  z-index:120;
+  inset:0;
+  display:flex;
+  justify-content:center;
+  align-items:flex-end;
+  isolation:isolate;
+}
+.kr-filters-scrim{
+  position:absolute;
+  inset:0;
+  width:100%;
+  background:var(--kr-modal-backdrop,rgba(0,0,0,.72));
+  border:0;
+  cursor:default;
+}
+.kr-filters-panel {
+  position:relative;
+  width:100%;
+  max-width:620px;
+  max-height:min(90dvh,820px);
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-radius:23px 23px 0 0;
+  border:1px solid var(--kr-border);
+  background:var(--kr-panel);
+  color:var(--kr-ink);
+  box-shadow:0 -15px 65px rgba(0,0,0,.25);
+}
+.kr-filters-panel .kr-filters-head {
+  position:relative;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:76px;
+  padding:16px 19px 12px;
+  background:var(--kr-panel) !important;
+  border-bottom:1px solid var(--kr-border);
+  overflow:visible;
+  isolation:auto;
+}
+.kr-filters-head h2 {font-size:18px;font-weight:690;line-height:1.25;letter-spacing:-.025em;}
+.kr-filters-head p {font-size:12px;color:var(--kr-muted);margin-top:3px;}
+.kr-filters-head #krFiltersClose {
+  width:44px;
+  height:44px;
+  flex:none;
+  border-radius:14px;
+  background:var(--kr-raised);
+  color:var(--kr-ink);
+  font-size:24px;
+  line-height:1;
+}
+.kr-filters-scroll{
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  -webkit-overflow-scrolling:touch;
+  padding:0 19px 16px;
+}
+.kr-filters-section{
+  padding:17px 0 16px;
+  border-bottom:1px solid var(--kr-border);
+}
+.kr-filters-section h3{
+  font-size:15px;
+  font-weight:670;
+  letter-spacing:-.014em;
+  line-height:1.3;
+  margin:0 0 12px;
+}
+.kr-room-options,.kr-price-options{
+  display:flex;gap:7px;flex-wrap:wrap;
+}
+.kr-room-options .kr-filter-option,
+.kr-price-options .kr-filter-option{
+  min-height:44px;
+  min-width:47px;
+  padding:9px 14px;
+  border-radius:12px;
+  background:var(--kr-raised);
+  border:1px solid var(--kr-border);
+  color:var(--kr-ink);
+  font-size:13px;
+  font-weight:600;
+}
+.kr-room-options .kr-filter-option.kr-selected,
+.kr-price-options .kr-filter-option.kr-selected {
+  border-color:var(--kr-selected);
+  background:var(--kr-selected);
+  color:var(--kr-selected-ink);
+}
+.kr-filter-note {
+  color:var(--kr-muted);
+  font-size:12px;
+  line-height:1.45;
+  margin-top:11px;
+}
+.kr-filters-section label[for="krMaxPriceInput"]{
+  display:block;
+  font-size:12px;
+  margin:0 0 7px;
+  color:var(--kr-muted);
+}
+#krMaxPriceInput {
+  width:100%;
+  max-width:280px;
+  height:46px;
+  border-radius:12px;
+  border:1px solid var(--kr-border);
+  background:var(--kr-input);
+  color:var(--kr-ink);
+  font-size:16px;
+  font-weight:550;
+  padding:10px 12px;
+  margin:0 0 12px;
+}
+.kr-condition-row {
+  min-height:60px;
+  padding:9px 0;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  color:var(--kr-ink);
+}
+.kr-condition-copy {display:flex;flex-direction:column;gap:3px;min-width:0;}
+.kr-condition-copy strong {font-size:13.5px;font-weight:600;color:var(--kr-ink);}
+.kr-condition-copy small {font-size:11px;color:var(--kr-muted);line-height:1.3;}
+.kr-condition-row input[type="checkbox"] {
+  width:22px;height:22px;
+  accent-color:var(--kr-blue);
+  flex:0 0 auto;
+}
+.kr-filters-sort {
+  width:100%;
+  min-height:44px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:0;
+  font-size:14px;
+  color:var(--kr-ink);
+  font-weight:600;
+}
+.kr-filters-footer{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 16px max(14px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--kr-border);
+  background:var(--kr-panel);
+}
+.kr-filters-footer button{
+  min-height:46px;
+  border-radius:12px;
+  font-size:13px;
+  font-weight:660;
+}
+#krFiltersReset{
+  flex:0 0 30%;
+  background:var(--kr-raised);
+  color:var(--kr-ink);
+  border:1px solid var(--kr-border);
+}
+#krFiltersApply{
+  flex:1 1 auto;
+  background:var(--kr-blue);
+  color:#fff;
+}
+.kr-filters-panel :is(button,input):focus-visible,
+#krFilterToolbar button:focus-visible{
+  outline:2px solid var(--kr-focus) !important;
+  outline-offset:2px;
+}
+@media(min-width:700px) {
+  .kr-filters-panel{
+    border-radius:22px;
+    max-height:min(82dvh,800px);
+    margin-bottom:6vh;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .kr-filters-sheet *, .kr-filters-sheet *::before {transition:none !important;}
+}
+
+
+/* v1.15: apartment decision view — readable, scrollable and trustworthy.
+   Reuse the same Graphite / Kyiv Signal tokens; blue is an action, not a
+   misleading "verified" status. Everything stays inside the existing sheet. */
+html.kr-unified-111.kr-simple[data-kr-theme] #dealModal:not(.hidden) {
+  overflow:hidden;
+  overscroll-behavior:contain;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #dealModal > div {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  max-height:min(calc(var(--kr-landlord-vh,100dvh) - 10px),840px) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDealScroll {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto !important;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:20px;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDealActionBar {
+  background:var(--kr-panel) !important;
+  border-top:1px solid var(--kr-border) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  padding:10px 12px max(12px,env(safe-area-inset-bottom)) !important;
+  gap:8px;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalCallBtn {
+  background:var(--kr-blue) !important;
+  color:#fff !important;
+  box-shadow:none !important;
+  border-radius:13px !important;
+  padding-inline:11px !important;
+  min-width:0;
+  font-size:13px !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalCallBtn svg {
+  color:inherit !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDealActionBar :is(#modalChatBtn,#krShareListing) {
+  border-radius:13px !important;
+  border:1px solid var(--kr-border) !important;
+  background:var(--kr-raised) !important;
+  color:var(--kr-ink) !important;
+  min-height:44px;
+  padding-inline:10px !important;
+  box-shadow:none !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDealActionBar button:disabled {
+  opacity:.58 !important;
+  cursor:wait;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalPhoneContainer {
+  background:var(--kr-raised) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #phoneLockedBox {
+  background:var(--kr-quiet) !important;
+  border-color:var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalMaskedPhone {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDealScroll :is(#modalAddress,#modalDesc,#modalSpecs,#modalPrice) {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krDealScroll :is(#modalSavings,#modalVerifiedDate,#modalRealtorSavings) {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] #krDealScroll :is(.text-white\/80,.text-white\/90,.text-\[\#b2b7c3\],.text-\[\#8e8e93\]) {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krContactStatus[hidden] {
+  display:none !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krContactStatus {
+  flex:0 0 auto;
+  margin:0 12px 8px;
+  padding:10px 12px;
+  border-radius:11px;
+  background:var(--kr-quiet);
+  border:1px solid var(--kr-border);
+  color:var(--kr-muted);
+  font-size:12px;
+  font-weight:550;
+  line-height:1.5;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krContactStatus[data-state="pending"] {
+  color:var(--kr-ink);
+  border-color:var(--kr-blue);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krContactStatus[data-state="success"] {
+  border-color:var(--kr-border);
+  color:var(--kr-ink);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krContactStatus[data-state="error"] {
+  border-color:#A85859;
+  color:var(--kr-ink);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #dealModal button[onclick="closeDealModal()"] {
+  min-width:44px !important;
+  min-height:44px !important;
+  color:var(--kr-ink) !important;
+  background:var(--kr-raised) !important;
+  border-radius:12px !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #dealModal button:focus-visible {
+  outline:2px solid var(--kr-focus);
+  outline-offset:2px;
+}
+@media(max-width:360px) {
+  html.kr-unified-111.kr-simple[data-kr-theme] #krDealActionBar #modalChatBtn {
+    display:none !important;
+  }
+  html.kr-unified-111.kr-simple[data-kr-theme] #krDealActionBar #krShareListing {
+    font-size:11px;
+    padding-inline:8px !important;
+  }
+}
+
+
+/* v1.16: safety literacy without claiming this listing is vetted. */
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety {
+  padding:0;
+  border:1px solid var(--kr-border);
+  border-radius:13px;
+  background:var(--kr-raised);
+  color:var(--kr-ink);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety > summary {
+  list-style:none;
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:12px 38px 12px 13px;
+  min-height:44px;
+  cursor:pointer;
+  font-size:12px;
+  line-height:1.35;
+  font-weight:660;
+  color:var(--kr-ink);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety > summary::-webkit-details-marker {
+  display:none;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety > summary::after {
+  content:"⌄";
+  position:absolute;
+  right:13px;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:18px;
+  font-weight:400;
+  color:var(--kr-muted);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety[open] > summary::after {
+  transform:translateY(-50%) rotate(180deg);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety > summary:focus-visible {
+  outline:2px solid var(--kr-focus);
+  outline-offset:2px;
+  border-radius:11px;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety .kr-rental-safety-copy {
+  padding:0 13px 13px;
+  display:grid;
+  gap:8px;
+  font-size:12px;
+  line-height:1.5;
+  color:var(--kr-muted);
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety .kr-rental-safety-copy p {
+  margin:0;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #krRentalSafety .kr-rental-safety-copy small {
+  font-size:11px;
+  color:var(--kr-hint);
+}
+
+
+/* Visual QA v1.16: old hard-coded dark utility tiles became unreadable when
+   switching to the light theme. Keep the same semantic order and real data. */
+html.kr-unified-111.kr-simple[data-kr-theme] #modalEquipment > div {
+  background:var(--kr-raised) !important;
+  border:1px solid var(--kr-border) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalEquipment > div span:not(.w-2) {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalEquipment > div small {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalEquipment > div b {
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalCommissionBadge {
+  background:var(--kr-raised) !important;
+  border:1px solid var(--kr-border) !important;
+  color:var(--kr-ink) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalPhoneHeaderTitle {
+  color:var(--kr-muted) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme] #modalPhotoIndex {
+  background:rgba(10,19,30,.8) !important;
+  color:#fff !important;
+}
+
+
+/* Explicit light surfaces override legacy dark palette values injected
+   into the original per-listing equipment section. Avoid inherited dark
+   component tokens; enforce actual light colors in the light theme. */
+html.kr-unified-111.kr-simple[data-kr-theme="light"] #dealModal #krDealScroll #modalEquipment > div {
+  background:#E8EFF5 !important;
+  background-color:#E8EFF5 !important;
+  border-color:rgba(54,85,117,.17) !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] #dealModal #krDealScroll #modalEquipment > div span:not(.w-2),
+html.kr-unified-111.kr-simple[data-kr-theme="light"] #dealModal #krDealScroll #modalEquipment > div b {
+  color:#19283A !important;
+}
+html.kr-unified-111.kr-simple[data-kr-theme="light"] #dealModal #krDealScroll #modalEquipment > div small {
+  color:#526579 !important;
+}
+
+
+/* v1.29 — always-visible favorites destination next to the main filters.
+   Compact 44px touch control on phones; no floating overlay on listing photos. */
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut {
+  flex:0 0 auto;
+  min-width:48px;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:0 10px;
+  border:1px solid var(--kr-border);
+  border-radius:12px;
+  color:var(--kr-ink);
+  background:var(--kr-panel);
+  box-shadow:none;
+  font-weight:650;
+  font-size:12px;
+  white-space:nowrap;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut .kr-favorites-heart {
+  color:#f15d6f;
+  font-size:21px;
+  line-height:1;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut .kr-favorites-count {
+  min-width:16px;
+  text-align:center;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut.kr-chip-on {
+  border-color:#d56777;
+  background:var(--kr-raised);
+  color:var(--kr-ink);
+}
+html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut:focus-visible {
+  outline:2px solid var(--kr-blue);
+  outline-offset:2px;
+}
+@media(max-width:699px){
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut {
+    min-width:48px;
+    padding:0 6px;
+    gap:2px;
+  }
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar #krFavoritesShortcut .kr-favorites-label{
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+    white-space:nowrap;
+  }
+}
+@media(max-width:360px){
+  html.kr-focused-filter-ui.kr-simple[data-kr-theme] #krFilterToolbar .kr-filter-trigger {
+    padding-inline:6px;
+  }
+}

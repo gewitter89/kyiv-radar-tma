@@ -30,6 +30,8 @@ jobs:
       - name: Test isolated user journeys, media privacy, moderation and responsive UI
         run: |
           python -m pytest -q \
+            tests/test_served_site_assets.py \
+            tests/test_schema_completeness.py \
             tests/test_isolated_staging.py \
             tests/test_moderation_callback_isolated.py \
             tests/test_moderation_atomic_resilience.py \
