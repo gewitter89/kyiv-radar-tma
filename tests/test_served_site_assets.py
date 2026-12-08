@@ -123,3 +123,25 @@ def test_never_claims_a_purchase_flow_the_backend_does_not_have():
     assert "3 безкоштовні контакти" not in text, (
         "the UI must not claim a free-contact quota the API does not enforce"
     )
+
+
+def test_social_preview_image_is_actually_committed():
+    """og:image must exist in the checkout, not just on the author's disk.
+
+    A `*.png` ignore rule silently kept og-preview.png out of every commit, so
+    the published og:image URL was a 404 and the required CI check failed on
+    the missing file while a local run looked green.
+    """
+    import subprocess
+
+    text = INDEX.read_text(encoding="utf-8")
+    match = re.search(r'property="og:image" content="[^"]*/([^/"]+)"', text)
+    assert match, "og:image meta tag is missing"
+    name = match.group(1)
+    assert (ROOT / name).is_file(), f"{name} is referenced but missing on disk"
+    tracked = subprocess.run(
+        ["git", "ls-files", "--error-unmatch", name],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    if tracked.returncode == 0 or (ROOT / ".git").exists() is False:
+        assert tracked.returncode == 0, f"{name} is referenced but not tracked by git"

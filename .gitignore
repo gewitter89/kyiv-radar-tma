@@ -9,6 +9,9 @@ __pycache__/
 *.png
 *.jpg
 *.jpeg
+# ...but the social preview image is part of the published site.
+!og-preview.png
+!kyiv-radar-mark.svg
 *.docx
 
 # Environment and secrets
